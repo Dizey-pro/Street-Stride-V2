@@ -92,7 +92,7 @@ async function startServer() {
       id,
       sku: body.sku || `UA-${Math.floor(100 + Math.random() * 899)}`,
       name: String(body.name).trim(),
-      brand: String(body.brand || 'Urban Archives').trim(),
+      brand: String(body.brand || 'Street Strides').trim(),
       category: body.category,
       colorway: String(body.colorway || 'Obsidian Black').trim(),
       colorFamily: body.colorFamily || 'Black',
@@ -101,7 +101,7 @@ async function startServer() {
       isNew: Boolean(body.isNew ?? true),
       isSale: Boolean(body.isSale ?? false),
       popularity: 90,
-      description: String(body.description || 'Limited Urban Archives seasonal drop.').trim(),
+      description: String(body.description || 'Limited Street Strides seasonal drop.').trim(),
       details: Array.isArray(body.details) && body.details.length > 0 ? body.details : ['Heavyweight archive construction'],
       images:
         Array.isArray(body.images) && body.images.length > 0
@@ -299,7 +299,7 @@ async function startServer() {
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Urban Archives store listening on http://localhost:${PORT}`);
+    console.log(`Street Strides store listening on http://localhost:${PORT}`);
   });
 }
 

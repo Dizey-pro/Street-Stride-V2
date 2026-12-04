@@ -108,6 +108,44 @@ const searchModalPanel = document.getElementById('search-modal-panel');
 const policyModalRoot = document.getElementById('policy-modal-root');
 const mobileDrawer = document.getElementById('mobile-drawer');
 
+function cloneFilters(f) {
+  return { ...f };
+}
+
+function makeSnapshot() {
+  return {
+    view: state.view,
+    selectedProductId: state.selectedProductId,
+    pdpImageIdx: state.pdpImageIdx,
+    pdpSelectedSize: state.pdpSelectedSize,
+    accountTab: state.accountTab,
+    filters: cloneFilters(state.filters),
+  };
+}
+
+function restoreSnapshot(snap) {
+  if (!snap) return;
+  state.view = snap.view || 'home';
+  state.selectedProductId = snap.selectedProductId || INITIAL_PRODUCTS[0].id;
+  state.pdpImageIdx = snap.pdpImageIdx || 0;
+  state.pdpSelectedSize = snap.pdpSelectedSize || INITIAL_PRODUCTS[0].sizes[0];
+  state.accountTab = snap.accountTab || 'orders';
+  if (snap.filters) state.filters = cloneFilters(snap.filters);
+  if (state.view !== 'checkout') state.confirmedOrder = null;
+}
+
+let toastTimer = null;
+function showToast(msg) {
+  const el = document.getElementById('app-toast');
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.remove('hidden');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    el.classList.add('hidden');
+  }, 2400);
+}
+
 function updateHeaderCounts() {
   const cartCount = state.cart.reduce((sum, i) => sum + i.quantity, 0);
   const cartLabel = document.getElementById('cart-count-label');
@@ -121,9 +159,24 @@ function updateHeaderCounts() {
 
   const currencySelect = document.getElementById('currency-select');
   if (currencySelect) currencySelect.value = state.currency;
+
+  document.querySelectorAll('.nav-links .nav-link').forEach((btn) => {
+    const nav = btn.getAttribute('data-nav');
+    const cat = btn.getAttribute('data-cat');
+    const tag = btn.getAttribute('data-tag');
+    let isActive = false;
+    if (nav === 'home' && state.view === 'home') {
+      isActive = true;
+    } else if (nav === 'catalog' && state.view === 'catalog') {
+      if (tag === 'sale' && state.filters.collectionTag === 'sale') isActive = true;
+      else if (tag === 'new' && state.filters.collectionTag === 'new' && state.filters.category === 'All') isActive = true;
+      else if (cat && cat !== 'All' && state.filters.category === cat && state.filters.collectionTag === 'all') isActive = true;
+    }
+    btn.classList.toggle('active', isActive);
+  });
 }
 
-function navigate(view, opts = null) {
+function navigate(view, opts = null, push = true) {
   if (opts) {
     state.filters.category = opts.category || 'All';
     state.filters.collectionTag = opts.collectionTag || 'all';
@@ -136,8 +189,38 @@ function navigate(view, opts = null) {
   state.view = view;
   mobileDrawer?.classList.add('hidden');
   document.getElementById('mobile-menu-toggle')?.setAttribute('aria-expanded', 'false');
+
+  if (push && window.history && window.history.pushState) {
+    const snap = makeSnapshot();
+    try {
+      window.history.pushState({ ssPage: true, snapshot: snap }, '', `#${view}`);
+    } catch {
+      // ignore if restricted
+    }
+  }
+
   render();
   window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function goBack() {
+  if (!cartDrawerRoot.classList.contains('hidden')) {
+    closeCartDrawer();
+    return;
+  }
+  if (!searchModalRoot.classList.contains('hidden')) {
+    searchModalRoot.classList.add('hidden');
+    return;
+  }
+  if (!policyModalRoot.classList.contains('hidden')) {
+    policyModalRoot.classList.add('hidden');
+    return;
+  }
+  if (window.history.length > 1) {
+    window.history.back();
+  } else {
+    navigate('home');
+  }
 }
 
 function openProduct(productId) {
@@ -371,7 +454,7 @@ function renderHome() {
             <p class="eyebrow-orange">Brand Manifesto</p>
             <h2 class="culture-title">More Than A Brand. It&apos;s A Culture.</h2>
             <p class="culture-body">
-              Born between concrete blocks and late-night studio sessions, Urban Archives builds utilitarian footwear and 520gsm silhouettes meant to outlast trends. No artificial scarcity games—just honest heavyweight craft for the people shaping the city.
+              Born between concrete blocks and late-night studio sessions, Street Strides builds utilitarian footwear and 520gsm silhouettes meant to outlast trends. No artificial scarcity games—just honest heavyweight craft for the people shaping the city.
             </p>
             <div class="hero-cta-row">
               <button type="button" class="btn-primary" data-nav="account">Join The Block</button>
@@ -381,7 +464,7 @@ function renderHome() {
 
           <div class="culture-gallery">
             <div class="aspect-16-9">
-              <img src="${escapeHtml(IMAGES.culture)}" alt="Urban Archives street style editorial crew" loading="lazy" />
+              <img src="${escapeHtml(IMAGES.culture)}" alt="Street Strides editorial crew" loading="lazy" />
             </div>
             <div class="two-col-grid">
               <div class="aspect-16-9">
@@ -478,7 +561,7 @@ function renderCatalog() {
             : f.category;
 
   const categories = ['All', 'Sneakers', 'Hoodies', 'T-Shirts', 'Accessories'];
-  const brands = ['All', 'Urban Archives', 'Apex Footwear', 'Concrete Studio', 'District Lab'];
+  const brands = ['All', 'Street Strides', 'Apex Footwear', 'Concrete Studio', 'District Lab'];
   const colors = ['All', 'Black', 'Grey', 'Bone', 'Orange'];
   const sizes = ['All', 'US 7', 'US 8', 'US 9', 'US 10', 'US 11', 'US 12', 'S', 'M', 'L', 'XL', 'XXL', 'ONE SIZE'];
 
@@ -487,7 +570,7 @@ function renderCatalog() {
       <div class="container">
         <div class="page-header">
           <div>
-            <p class="eyebrow-orange">Urban Archives Storefront</p>
+            <p class="eyebrow-orange">Street Strides Storefront</p>
             <h1 class="page-title">${escapeHtml(title)}</h1>
             <p class="page-subtitle">Engineered urban footwear, enzyme-washed cotton fleece, and everyday technical carry.</p>
           </div>
@@ -780,6 +863,13 @@ function renderCartDrawer() {
 function openCartDrawer() {
   renderCartDrawer();
   cartDrawerRoot.classList.remove('hidden');
+  try {
+    if (!window.history.state?.ssOverlay) {
+      window.history.pushState({ ssOverlay: 'cart', snapshot: makeSnapshot() }, '', `#bag`);
+    }
+  } catch {
+    // ignore
+  }
 }
 
 function closeCartDrawer() {
@@ -1147,15 +1237,15 @@ function renderCulture() {
     <main class="page-section">
       <div class="container" style="display:flex;flex-direction:column;gap:40px;">
         <div style="max-width:740px;">
-          <p class="eyebrow-orange">About Urban Archives</p>
+          <p class="eyebrow-orange">About Street Strides</p>
           <h1 class="page-title" style="line-height:0.95;">Designed Between Concrete Blocks &amp; Late Studio Sessions</h1>
           <p style="font-size:16px;color:#D4D4D8;margin-top:16px;">
-            Urban Archives started with one clear goal: bring heavyweight 520gsm fleece, full-grain court footwear, and utilitarian carry directly to our local and global street community without inflated luxury markups.
+            Street Strides started with one clear goal: bring heavyweight 520gsm fleece, full-grain court footwear, and utilitarian carry directly to our local and global street community without inflated luxury markups.
           </p>
         </div>
 
         <div class="aspect-16-9">
-          <img src="${escapeHtml(IMAGES.culture)}" alt="Urban Archives editorial squad" />
+          <img src="${escapeHtml(IMAGES.culture)}" alt="Street Strides editorial squad" />
         </div>
 
         <div class="reviews-grid">
@@ -1194,7 +1284,7 @@ function renderContact() {
           <div class="panel-box" style="display:flex;flex-direction:column;gap:14px;font-size:13px;">
             <div><strong>Harare Flagship &amp; Dispatch</strong><br /><span style="color:#A1A1AA;">14 Samora Machel Ave, Block 4, Harare</span></div>
             <div><strong>Dispatch &amp; Pickup Hours</strong><br /><span style="color:#A1A1AA;">Mon-Sat: 09:00 - 18:00 CAT</span></div>
-            <div><strong>Support Desk</strong><br /><span style="color:#A1A1AA;">support@urbanarchives.store</span></div>
+            <div><strong>Support Desk</strong><br /><span style="color:#A1A1AA;">support@streetstrides.store</span></div>
           </div>
         </div>
 
@@ -1356,6 +1446,44 @@ function renderAdmin() {
   `;
 }
 
+function renderSubnavBar() {
+  if (state.view === 'home') return '';
+  let label = state.view;
+  if (state.view === 'catalog') {
+    label = state.filters.collectionTag === 'sale'
+      ? 'Sale'
+      : state.filters.collectionTag === 'new'
+        ? 'New Arrivals'
+        : state.filters.category === 'All'
+          ? 'All Collections'
+          : state.filters.category;
+  } else if (state.view === 'product') {
+    const prod = state.products.find((p) => p.id === state.selectedProductId);
+    label = prod ? prod.name : 'Product';
+  } else if (state.view === 'culture') {
+    label = 'Brand Culture';
+  } else if (state.view === 'account') {
+    label = 'My Account';
+  } else if (state.view === 'admin') {
+    label = 'Store Admin';
+  }
+
+  return `
+    <div class="subnav-bar">
+      <div class="container subnav-inner">
+        <button type="button" class="back-action-btn" data-go-back="1" aria-label="Go back">
+          &larr; Back
+        </button>
+        <nav class="subnav-trail" aria-label="Breadcrumb">
+          <button type="button" data-nav="home">Home</button>
+          <span aria-hidden="true">/</span>
+          <span class="subnav-current">${escapeHtml(label)}</span>
+        </nav>
+      </div>
+    </div>
+  `;
+}
+
 function render() {
   updateHeaderCounts();
   let html = '';
@@ -1367,7 +1495,7 @@ function render() {
   else if (state.view === 'culture') html = renderCulture();
   else if (state.view === 'contact') html = renderContact();
   else if (state.view === 'admin') html = renderAdmin();
-  appMain.innerHTML = html;
+  appMain.innerHTML = `${renderSubnavBar()}${html}`;
 
   if (!cartDrawerRoot.classList.contains('hidden')) {
     renderCartDrawer();
@@ -1376,6 +1504,11 @@ function render() {
 
 // Global Event Delegation
 document.addEventListener('click', async (e) => {
+  if (e.target.closest('[data-go-back]')) {
+    goBack();
+    return;
+  }
+
   const navBtn = e.target.closest('[data-nav]');
   if (navBtn) {
     const view = navBtn.getAttribute('data-nav');
@@ -1569,6 +1702,13 @@ document.addEventListener('click', async (e) => {
     renderSearchModal('');
     searchModalRoot.classList.remove('hidden');
     document.getElementById('search-modal-input')?.focus();
+    try {
+      if (!window.history.state?.ssOverlay) {
+        window.history.pushState({ ssOverlay: 'search', snapshot: makeSnapshot() }, '', '#search');
+      }
+    } catch {
+      // ignore
+    }
     return;
   }
 
@@ -1607,11 +1747,18 @@ document.addEventListener('click', async (e) => {
       kind === 'terms' ? 'Terms of Service' : kind === 'privacy' ? 'Privacy Policy' : 'Returns & Refund Policy';
     bodyEl.textContent =
       kind === 'terms'
-        ? 'All Urban Archives releases are limited-run garments and footwear. Orders are verified upon checkout and dispatched within 24-48 business hours. Promotional codes such as BLOCK15 apply once per order.'
+        ? 'All Street Strides releases are limited-run garments and footwear. Orders are verified upon checkout and dispatched within 24-48 business hours. Promotional codes such as BLOCK15 apply once per order.'
         : kind === 'privacy'
           ? 'We collect only the delivery and contact details needed to fulfill your order and send drop notifications if subscribed. Payment credentials are never stored directly on our servers.'
           : 'Unworn items in original packaging with tags attached may be returned or exchanged for a different size within 30 days of delivery. Contact support with your UA order ID to arrange courier collection.';
     policyModalRoot.classList.remove('hidden');
+    try {
+      if (!window.history.state?.ssOverlay) {
+        window.history.pushState({ ssOverlay: 'policy', snapshot: makeSnapshot() }, '', '#policy');
+      }
+    } catch {
+      // ignore
+    }
     return;
   }
 
@@ -1889,12 +2036,12 @@ document.addEventListener('submit', async (e) => {
 
     const newProdPayload = {
       name: document.getElementById('adm-name').value.trim(),
-      brand: 'Urban Archives',
+      brand: 'Street Strides',
       category: cat,
       colorway: document.getElementById('adm-color').value.trim() || 'Obsidian Black',
       colorFamily: 'Black',
       priceUsd: Math.max(1, Number(document.getElementById('adm-price').value)),
-      description: document.getElementById('adm-desc').value.trim() || 'Limited Urban Archives seasonal drop.',
+      description: document.getElementById('adm-desc').value.trim() || 'Limited Street Strides seasonal drop.',
       details: ['Heavyweight archive construction'],
       images: [img],
       sizes,
@@ -1941,9 +2088,97 @@ document.getElementById('dismiss-announcement')?.addEventListener('click', () =>
 document.getElementById('mobile-menu-toggle')?.addEventListener('click', (e) => {
   const hidden = mobileDrawer.classList.toggle('hidden');
   e.currentTarget.setAttribute('aria-expanded', String(!hidden));
+  if (!hidden) {
+    try {
+      if (!window.history.state?.ssOverlay) {
+        window.history.pushState({ ssOverlay: 'menu', snapshot: makeSnapshot() }, '', '#menu');
+      }
+    } catch {
+      // ignore
+    }
+  }
 });
 
 document.getElementById('footer-year').textContent = String(new Date().getFullYear());
+
+// Initialize browser history guard so phone Back steps inside the app and never accidentally exits
+function initHistoryGuard() {
+  try {
+    const initialSnap = makeSnapshot();
+    window.history.replaceState({ ssSentinel: true, snapshot: initialSnap }, '', '#home');
+    window.history.pushState({ ssPage: true, snapshot: initialSnap }, '', '#home');
+  } catch {
+    // ignore if sandbox blocks history API
+  }
+}
+
+window.addEventListener('popstate', (event) => {
+  // 1. Close open overlays/drawers first on phone Back
+  let closedOverlay = false;
+  if (!cartDrawerRoot.classList.contains('hidden')) {
+    closeCartDrawer();
+    closedOverlay = true;
+  }
+  if (!searchModalRoot.classList.contains('hidden')) {
+    searchModalRoot.classList.add('hidden');
+    closedOverlay = true;
+  }
+  if (!policyModalRoot.classList.contains('hidden')) {
+    policyModalRoot.classList.add('hidden');
+    closedOverlay = true;
+  }
+  if (!mobileDrawer.classList.contains('hidden')) {
+    mobileDrawer.classList.add('hidden');
+    document.getElementById('mobile-menu-toggle')?.setAttribute('aria-expanded', 'false');
+    closedOverlay = true;
+  }
+  if (closedOverlay) {
+    if (event.state?.ssSentinel) {
+      try {
+        window.history.pushState({ ssPage: true, snapshot: makeSnapshot() }, '', `#${state.view}`);
+      } catch {
+        // ignore
+      }
+    }
+    return;
+  }
+
+  // 2. If we hit the bottom sentinel, keep user inside Street Strides instead of exiting
+  if (event.state?.ssSentinel) {
+    if (state.view !== 'home') {
+      restoreSnapshot({
+        view: 'home',
+        selectedProductId: state.selectedProductId,
+        pdpImageIdx: 0,
+        pdpSelectedSize: state.pdpSelectedSize,
+        accountTab: 'orders',
+        filters: state.filters,
+      });
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      showToast('Street Strides Home · Use navigation to browse');
+    }
+    try {
+      window.history.pushState({ ssPage: true, snapshot: makeSnapshot() }, '', '#home');
+    } catch {
+      // ignore
+    }
+    return;
+  }
+
+  // 3. Otherwise restore previous page snapshot cleanly
+  if (event.state?.snapshot) {
+    restoreSnapshot(event.state.snapshot);
+    render();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  } else if (state.view !== 'home') {
+    navigate('home', null, true);
+  }
+});
+
+initHistoryGuard();
 
 // Hydrate live backend catalog & orders when server is present
 Promise.all([

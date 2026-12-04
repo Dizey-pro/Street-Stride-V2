@@ -210,25 +210,36 @@ img {
 }
 
 .brand-wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   font-family: var(--font-display);
-  font-size: 22px;
+  font-size: 21px;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--text-light);
   white-space: nowrap;
   flex-shrink: 0;
-  transition: color 0.15s ease;
+  transition: opacity 0.15s ease;
 }
 
 .brand-wordmark:hover {
+  opacity: 0.9;
+}
+
+.brand-mark-svg {
+  flex-shrink: 0;
+}
+
+.brand-accent {
   color: var(--accent-orange);
 }
 
 .nav-links {
   display: none;
   align-items: center;
-  gap: 28px;
+  gap: 24px;
 }
 
 .nav-link {
@@ -241,10 +252,12 @@ img {
   transition: color 0.15s ease;
 }
 
-.nav-link:hover {
+.nav-link:hover, .nav-link.active {
   color: var(--text-light);
   text-decoration: underline;
-  text-underline-offset: 4px;
+  text-underline-offset: 6px;
+  text-decoration-color: var(--accent-orange);
+  text-decoration-thickness: 2px;
 }
 
 .nav-link-sale {
@@ -1862,6 +1875,9 @@ img {
 }
 
 .footer-wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   font-family: var(--font-display);
   font-size: 24px;
   font-weight: 700;
@@ -1958,6 +1974,84 @@ img {
 
 .legal-links button:hover {
   color: var(--text-light);
+}
+
+/* In-app Back & Home Sub-Navigation Strip */
+.subnav-bar {
+  background: #0F0F12;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.subnav-inner {
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.back-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  background: #18181B;
+  border: 1px solid var(--border-mid);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-light);
+  white-space: nowrap;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.back-action-btn:hover {
+  border-color: var(--accent-orange);
+  color: var(--accent-orange);
+}
+
+.subnav-trail {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.subnav-trail button {
+  color: var(--text-muted);
+}
+
+.subnav-trail button:hover {
+  color: var(--text-light);
+}
+
+.subnav-current {
+  color: var(--accent-orange);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.app-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 60;
+  padding: 10px 18px;
+  background: #141416;
+  border: 1px solid var(--accent-orange);
+  color: var(--text-light);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  white-space: nowrap;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
 }
 
 @media (prefers-reduced-motion: reduce) {

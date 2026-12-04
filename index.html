@@ -3,9 +3,9 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Urban Archives — Streetwear &amp; Sneakers</title>
+    <title>Street Strides — Streetwear &amp; Sneakers</title>
     <meta name="description" content="Premium dark urban streetwear, sneakers, hoodies, and limited-edition culture apparel." />
-    <meta property="og:title" content="Urban Archives — Streetwear & Sneakers" />
+    <meta property="og:title" content="Street Strides — Streetwear & Sneakers" />
     <meta property="og:description" content="Premium dark urban streetwear, sneakers, hoodies, and limited-edition culture apparel." />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
@@ -53,11 +53,18 @@
                 <line x1="3" y1="18" x2="21" y2="18"></line>
               </svg>
             </button>
-            <button type="button" class="brand-wordmark" data-nav="home">URBAN ARCHIVES</button>
+            <button type="button" class="brand-wordmark" data-nav="home" aria-label="Street Strides Home">
+              <svg class="brand-mark-svg" width="22" height="18" viewBox="0 0 22 18" fill="none" aria-hidden="true">
+                <polygon points="4,0 11,0 7,18 0,18" fill="#FF4B13"></polygon>
+                <polygon points="13,0 19,0 15,18 9,18" fill="#D5F52B"></polygon>
+              </svg>
+              <span class="brand-text">STREET <span class="brand-accent">STRIDES</span></span>
+            </button>
           </div>
 
           <!-- Zone 2: Primary Navigation -->
           <nav class="nav-links" aria-label="Primary">
+            <button type="button" class="nav-link" data-nav="home">Home</button>
             <button type="button" class="nav-link" data-nav="catalog" data-cat="All" data-tag="new">New Arrivals</button>
             <button type="button" class="nav-link" data-nav="catalog" data-cat="Sneakers" data-tag="all">Sneakers</button>
             <button type="button" class="nav-link" data-nav="catalog" data-cat="Hoodies" data-tag="all">Apparel</button>
@@ -99,6 +106,7 @@
 
         <!-- Mobile Drawer -->
         <div class="mobile-drawer hidden" id="mobile-drawer">
+          <button type="button" class="mobile-drawer-link" data-nav="home">Home</button>
           <button type="button" class="mobile-drawer-link" data-nav="catalog" data-cat="All" data-tag="new">New Arrivals</button>
           <button type="button" class="mobile-drawer-link" data-nav="catalog" data-cat="Sneakers" data-tag="all">Sneakers</button>
           <button type="button" class="mobile-drawer-link" data-nav="catalog" data-cat="Hoodies" data-tag="all">Apparel</button>
@@ -117,7 +125,13 @@
       <footer class="site-footer">
         <div class="container footer-grid">
           <div class="footer-col-brand">
-            <p class="footer-wordmark">URBAN ARCHIVES</p>
+            <p class="footer-wordmark">
+              <svg class="brand-mark-svg" width="20" height="16" viewBox="0 0 22 18" fill="none" aria-hidden="true">
+                <polygon points="4,0 11,0 7,18 0,18" fill="#FF4B13"></polygon>
+                <polygon points="13,0 19,0 15,18 9,18" fill="#D5F52B"></polygon>
+              </svg>
+              <span>STREET <span class="brand-accent">STRIDES</span></span>
+            </p>
             <p class="footer-desc">
               Independent streetwear, engineered sneakers, and heavyweight fleece essentials crafted for concrete movement. Flagship dispatch from Harare &amp; regional hubs.
             </p>
@@ -172,7 +186,7 @@
 
         <div class="footer-bottom">
           <div class="container footer-bottom-inner">
-            <p>&copy; <span id="footer-year">2026</span> Urban Archives. All rights reserved.</p>
+            <p>&copy; <span id="footer-year">2026</span> Street Strides. All rights reserved.</p>
             <div class="legal-links">
               <button type="button" data-policy="terms">Terms of Service</button>
               <button type="button" data-policy="privacy">Privacy Policy</button>
@@ -204,6 +218,9 @@
         <p id="policy-modal-body" class="policy-modal-body"></p>
       </div>
     </div>
+
+    <!-- Subtle Back-Press Toast -->
+    <div id="app-toast" class="app-toast hidden" role="status" aria-live="polite"></div>
 
     <script type="module" src="./src/app.js"></script>
   </body>
