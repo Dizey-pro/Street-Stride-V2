@@ -1,0 +1,6 @@
+{
+  "name": "Urban Archives",
+  "description": "Premium dark urban streetwear, sneakers, hoodies, and limited-edition culture apparel.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
