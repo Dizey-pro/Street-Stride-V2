@@ -15,10 +15,196 @@
       href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Oswald:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
+    <link rel="stylesheet" href="/src/styles.css" />
   </head>
-  <body class="bg-[#080808] text-[#F4F4F4] antialiased selection:bg-[#FF4B13] selection:text-[#080808]">
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
+  <body>
+    <div class="site-shell">
+      <!-- Sticky Announcement + 3-Zone Header -->
+      <header class="site-header" id="site-header">
+        <div class="announcement-bar" id="announcement-bar">
+          <div class="container announcement-inner">
+            <p class="announcement-text">
+              Free express shipping over $150 <span class="sep" aria-hidden="true">&middot;</span> New drops every Friday
+            </p>
+            <div class="announcement-controls">
+              <button type="button" class="text-link-xs desktop-only" data-nav="contact">Help &amp; Dispatch</button>
+              <label class="currency-label">
+                <span class="sr-only">Currency</span>
+                <select id="currency-select" aria-label="Select Currency" class="currency-select">
+                  <option value="USD">USD $</option>
+                  <option value="ZAR">ZAR R</option>
+                  <option value="GBP">GBP £</option>
+                </select>
+              </label>
+              <button type="button" id="dismiss-announcement" class="icon-btn-xs" aria-label="Dismiss announcement">
+                &times;
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="container nav-inner">
+          <!-- Zone 1: Brand Wordmark -->
+          <div class="nav-brand-group">
+            <button type="button" id="mobile-menu-toggle" class="mobile-menu-btn" aria-label="Open navigation menu" aria-expanded="false">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <line x1="3" y1="6" x2="21" y2="6"></line>
+                <line x1="3" y1="12" x2="21" y2="12"></line>
+                <line x1="3" y1="18" x2="21" y2="18"></line>
+              </svg>
+            </button>
+            <button type="button" class="brand-wordmark" data-nav="home">URBAN ARCHIVES</button>
+          </div>
+
+          <!-- Zone 2: Primary Navigation -->
+          <nav class="nav-links" aria-label="Primary">
+            <button type="button" class="nav-link" data-nav="catalog" data-cat="All" data-tag="new">New Arrivals</button>
+            <button type="button" class="nav-link" data-nav="catalog" data-cat="Sneakers" data-tag="all">Sneakers</button>
+            <button type="button" class="nav-link" data-nav="catalog" data-cat="Hoodies" data-tag="all">Apparel</button>
+            <button type="button" class="nav-link" data-nav="catalog" data-cat="Accessories" data-tag="all">Accessories</button>
+            <button type="button" class="nav-link nav-link-sale" data-nav="catalog" data-cat="All" data-tag="sale">Sale</button>
+          </nav>
+
+          <!-- Zone 3: Utility Actions -->
+          <div class="nav-actions">
+            <button type="button" id="open-search-btn" class="icon-btn" aria-label="Search catalog">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"></circle>
+                <path d="m21 21-4.3-4.3"></path>
+              </svg>
+            </button>
+            <button type="button" class="icon-btn desktop-sm-only" data-nav="account" aria-label="Wishlist and saved items">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path>
+              </svg>
+              <span class="count-badge hidden" id="wishlist-badge">0</span>
+            </button>
+            <button type="button" class="icon-btn" data-nav="account" aria-label="My Account">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path>
+                <circle cx="12" cy="7" r="4"></circle>
+              </svg>
+            </button>
+            <button type="button" id="open-cart-btn" class="bag-btn">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"></path>
+                <path d="M3 6h18"></path>
+                <path d="M16 10a4 4 0 0 1-8 0"></path>
+              </svg>
+              <span>Bag</span>
+              <span class="mono tabular-nums" id="cart-count-label">(0)</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Mobile Drawer -->
+        <div class="mobile-drawer hidden" id="mobile-drawer">
+          <button type="button" class="mobile-drawer-link" data-nav="catalog" data-cat="All" data-tag="new">New Arrivals</button>
+          <button type="button" class="mobile-drawer-link" data-nav="catalog" data-cat="Sneakers" data-tag="all">Sneakers</button>
+          <button type="button" class="mobile-drawer-link" data-nav="catalog" data-cat="Hoodies" data-tag="all">Apparel</button>
+          <button type="button" class="mobile-drawer-link" data-nav="catalog" data-cat="Accessories" data-tag="all">Accessories</button>
+          <button type="button" class="mobile-drawer-link" data-nav="catalog" data-cat="All" data-tag="brands">Brands</button>
+          <button type="button" class="mobile-drawer-link accent" data-nav="catalog" data-cat="All" data-tag="sale">Sale — Up to 40% Off</button>
+          <button type="button" class="mobile-drawer-link" data-nav="culture">Brand Culture</button>
+          <button type="button" class="mobile-drawer-link" data-nav="contact">Contact &amp; Help</button>
+        </div>
+      </header>
+
+      <!-- Dynamic Storefront Root -->
+      <div id="app-main" class="app-main"></div>
+
+      <!-- 5-Column Footer -->
+      <footer class="site-footer">
+        <div class="container footer-grid">
+          <div class="footer-col-brand">
+            <p class="footer-wordmark">URBAN ARCHIVES</p>
+            <p class="footer-desc">
+              Independent streetwear, engineered sneakers, and heavyweight fleece essentials crafted for concrete movement. Flagship dispatch from Harare &amp; regional hubs.
+            </p>
+            <div class="footer-socials">
+              <button type="button" data-nav="culture">Instagram</button>
+              <span aria-hidden="true">&middot;</span>
+              <button type="button" data-nav="culture">TikTok</button>
+              <span aria-hidden="true">&middot;</span>
+              <button type="button" data-nav="contact">WhatsApp</button>
+            </div>
+          </div>
+
+          <div class="footer-col-news">
+            <h3 class="footer-heading">Drop Dispatch Alerts</h3>
+            <p class="footer-sub">Early access to Friday sneaker drops, archive restocks, and private member codes.</p>
+            <form id="newsletter-form" class="newsletter-form">
+              <input type="email" id="newsletter-email" placeholder="you@domain.com" aria-label="Newsletter email" class="input-dark" required />
+              <button type="submit" class="btn-orange-sm">Subscribe</button>
+            </form>
+            <p id="newsletter-msg" class="form-feedback"></p>
+          </div>
+
+          <div class="footer-col">
+            <h3 class="footer-heading">Mobile Access</h3>
+            <p class="footer-sub">Save to your home screen for drop alerts and live order tracking.</p>
+            <button type="button" class="btn-outline-dark full-width" data-nav="account">
+              Track Orders on Mobile
+            </button>
+          </div>
+
+          <div class="footer-col">
+            <h3 class="footer-heading">Shop</h3>
+            <ul class="footer-links">
+              <li><button type="button" data-nav="catalog" data-cat="All" data-tag="new">New Arrivals</button></li>
+              <li><button type="button" data-nav="catalog" data-cat="Sneakers" data-tag="all">Sneakers</button></li>
+              <li><button type="button" data-nav="catalog" data-cat="Hoodies" data-tag="all">Hoodies &amp; Tees</button></li>
+              <li><button type="button" data-nav="catalog" data-cat="Accessories" data-tag="all">Accessories</button></li>
+              <li><button type="button" class="text-orange" data-nav="catalog" data-cat="All" data-tag="sale">Archive Sale</button></li>
+            </ul>
+          </div>
+
+          <div class="footer-col">
+            <h3 class="footer-heading">Help &amp; Store</h3>
+            <ul class="footer-links">
+              <li><button type="button" data-nav="account">Order Tracking</button></li>
+              <li><button type="button" data-nav="culture">About Us</button></li>
+              <li><button type="button" data-nav="contact">Contact &amp; FAQs</button></li>
+              <li><button type="button" class="text-lime" data-nav="admin">Store Admin Portal</button></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="footer-bottom">
+          <div class="container footer-bottom-inner">
+            <p>&copy; <span id="footer-year">2026</span> Urban Archives. All rights reserved.</p>
+            <div class="legal-links">
+              <button type="button" data-policy="terms">Terms of Service</button>
+              <button type="button" data-policy="privacy">Privacy Policy</button>
+              <button type="button" data-policy="refund">Refund Policy</button>
+            </div>
+          </div>
+        </div>
+      </footer>
+    </div>
+
+    <!-- Slide-Over Shopping Cart Drawer -->
+    <div id="cart-drawer-root" class="drawer-backdrop hidden" role="dialog" aria-modal="true" aria-label="Shopping Bag">
+      <div class="drawer-scrim" id="cart-scrim"></div>
+      <aside class="cart-drawer" id="cart-drawer-panel"></aside>
+    </div>
+
+    <!-- Search Modal -->
+    <div id="search-modal-root" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Search Store">
+      <div class="search-modal" id="search-modal-panel"></div>
+    </div>
+
+    <!-- Policy Modal -->
+    <div id="policy-modal-root" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Store Policy">
+      <div class="policy-modal">
+        <div class="policy-modal-header">
+          <h4 id="policy-modal-title">Policy</h4>
+          <button type="button" id="policy-modal-close" class="text-link-xs">Close</button>
+        </div>
+        <p id="policy-modal-body" class="policy-modal-body"></p>
+      </div>
+    </div>
+
+    <script type="module" src="/src/app.js"></script>
   </body>
 </html>
-
