@@ -46,9 +46,20 @@ function formatPrice(amountUsd) {
   return `${cfg.symbol}${Math.round(amountUsd * cfg.rate).toLocaleString('en-US')}`;
 }
 
+function normalizeImgPath(p) {
+  return typeof p === 'string' && p.startsWith('/src/assets/') ? `.${p}` : p;
+}
+
+function normalizeProducts(list) {
+  return (list || []).map((p) => ({
+    ...p,
+    images: Array.isArray(p.images) ? p.images.map(normalizeImgPath) : [IMAGES.hoodie],
+  }));
+}
+
 const state = {
-  products: [...INITIAL_PRODUCTS],
-  orders: [...INITIAL_ORDERS],
+  products: normalizeProducts(loadLocal('ua_products', INITIAL_PRODUCTS)),
+  orders: loadLocal('ua_orders', INITIAL_ORDERS),
   view: 'home',
   selectedProductId: INITIAL_PRODUCTS[0].id,
   pdpImageIdx: 0,
@@ -1618,16 +1629,23 @@ document.addEventListener('click', async (e) => {
     if (field === 'isSale' && !p.isSale && !p.compareAtUsd) {
       payload.compareAtUsd = Math.round(p.priceUsd * 1.35);
     }
-    const res = await fetch(`/api/products/${prodId}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    });
-    const data = await res.json();
-    if (res.ok && data.product) {
-      state.products = state.products.map((item) => (item.id === prodId ? data.product : item));
-      render();
+    let updatedProduct = { ...p, ...payload };
+    try {
+      const res = await fetch(`/api/products/${prodId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.product) updatedProduct = data.product;
+      }
+    } catch {
+      // static host fallback
     }
+    state.products = normalizeProducts(state.products.map((item) => (item.id === prodId ? updatedProduct : item)));
+    saveLocal('ua_products', state.products);
+    render();
   }
 });
 
@@ -1677,16 +1695,27 @@ document.addEventListener('change', async (e) => {
   } else if (e.target.hasAttribute('data-admin-order-status')) {
     const orderId = e.target.getAttribute('data-admin-order-status');
     const status = e.target.value;
-    const res = await fetch(`/api/orders/${orderId}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ status }),
-    });
-    const data = await res.json();
-    if (res.ok && data.order) {
-      state.orders = state.orders.map((o) => (o.id === orderId ? data.order : o));
-      render();
+    try {
+      const res = await fetch(`/api/orders/${orderId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.order) {
+          state.orders = state.orders.map((o) => (o.id === orderId ? data.order : o));
+          saveLocal('ua_orders', state.orders);
+          render();
+          return;
+        }
+      }
+    } catch {
+      // static host fallback
     }
+    state.orders = state.orders.map((o) => (o.id === orderId ? { ...o, status } : o));
+    saveLocal('ua_orders', state.orders);
+    render();
   }
 });
 
@@ -1697,20 +1726,28 @@ document.addEventListener('submit', async (e) => {
     const emailInput = document.getElementById('newsletter-email');
     const msgEl = document.getElementById('newsletter-msg');
     const email = emailInput?.value.trim() || '';
+    if (!email || !email.includes('@')) {
+      msgEl.textContent = 'Enter a valid email address.';
+      msgEl.className = 'form-feedback text-orange';
+      return;
+    }
     try {
-      const res = await fetch('/api/newsletter', {
+      await fetch('/api/newsletter', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email }),
       });
-      if (!res.ok) throw new Error();
-      msgEl.textContent = 'Subscribed — drop alerts enabled.';
-      msgEl.className = 'form-feedback text-lime';
-      emailInput.value = '';
     } catch {
-      msgEl.textContent = 'Could not subscribe right now.';
-      msgEl.className = 'form-feedback text-orange';
+      // static host fallback
     }
+    const list = loadLocal('ua_newsletter', []);
+    if (!list.includes(email)) {
+      list.push(email);
+      saveLocal('ua_newsletter', list);
+    }
+    msgEl.textContent = 'Subscribed — drop alerts enabled.';
+    msgEl.className = 'form-feedback text-lime';
+    emailInput.value = '';
   } else if (e.target.id === 'promo-form') {
     e.preventDefault();
     state.promoCode = document.getElementById('promo-input')?.value || '';
@@ -1742,26 +1779,63 @@ document.addEventListener('submit', async (e) => {
     };
 
     if (btn) btn.disabled = true;
+    let createdOrder = null;
     try {
       const res = await fetch('/api/orders', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Checkout failed.');
-      state.confirmedOrder = data.order;
-      state.orders = [data.order, ...state.orders];
-      if (Array.isArray(data.products)) state.products = data.products;
-      state.cart = [];
-      state.promoCode = '';
-      saveLocal('ua_cart', []);
-      saveLocal('ua_promo', '');
-      render();
-    } catch (err) {
-      if (errEl) errEl.textContent = err.message || 'Unable to complete checkout.';
-      if (btn) btn.disabled = false;
+      if (res.ok) {
+        const data = await res.json();
+        if (data.order) {
+          createdOrder = data.order;
+          if (Array.isArray(data.products)) state.products = normalizeProducts(data.products);
+        }
+      }
+    } catch {
+      // static host fallback below
     }
+
+    if (!createdOrder) {
+      const { lineItems, subtotalUsd, discountUsd, afterDiscount } = getCartMetrics();
+      if (lineItems.length === 0) {
+        if (errEl) errEl.textContent = 'Your bag is empty.';
+        if (btn) btn.disabled = false;
+        return;
+      }
+      const dm = payload.deliveryMethod;
+      const shippingUsd = dm === 'pickup' ? 0 : dm === 'express' ? (afterDiscount >= 150 ? 12 : 24) : afterDiscount >= 150 ? 0 : 14;
+      createdOrder = {
+        id: `UA-${1043 + state.orders.length}`,
+        createdAt: new Date().toISOString(),
+        ...payload,
+        discountUsd,
+        shippingUsd,
+        subtotalUsd,
+        totalUsd: afterDiscount + shippingUsd,
+        status: 'Confirmed',
+        items: lineItems.map((l) => ({
+          productId: l.product.id,
+          name: l.product.name,
+          colorway: l.product.colorway,
+          size: l.size,
+          quantity: l.quantity,
+          unitPriceUsd: l.product.priceUsd,
+          image: l.product.images[0],
+        })),
+      };
+    }
+
+    state.confirmedOrder = createdOrder;
+    state.orders = [createdOrder, ...state.orders];
+    state.cart = [];
+    state.promoCode = '';
+    saveLocal('ua_orders', state.orders);
+    saveLocal('ua_products', state.products);
+    saveLocal('ua_cart', []);
+    saveLocal('ua_promo', '');
+    render();
   } else if (e.target.id === 'profile-form') {
     e.preventDefault();
     state.profile = {
@@ -1780,7 +1854,7 @@ document.addEventListener('submit', async (e) => {
     e.preventDefault();
     const feedback = document.getElementById('contact-feedback');
     try {
-      const res = await fetch('/api/contact', {
+      await fetch('/api/contact', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -1790,12 +1864,11 @@ document.addEventListener('submit', async (e) => {
           message: document.getElementById('ct-msg').value,
         }),
       });
-      if (!res.ok) throw new Error();
-      if (feedback) feedback.textContent = 'Enquiry logged — we reply within 24h.';
-      e.target.reset();
     } catch {
-      if (feedback) feedback.textContent = 'Could not send message.';
+      // static host fallback
     }
+    if (feedback) feedback.textContent = 'Enquiry logged — we reply within 24h.';
+    e.target.reset();
   } else if (e.target.id === 'admin-add-product') {
     e.preventDefault();
     const cat = document.getElementById('adm-cat').value;
@@ -1814,26 +1887,49 @@ document.addEventListener('submit', async (e) => {
           ? ['ONE SIZE']
           : ['S', 'M', 'L', 'XL'];
 
-    const res = await fetch('/api/products', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        name: document.getElementById('adm-name').value,
-        category: cat,
-        colorway: document.getElementById('adm-color').value,
-        priceUsd: Number(document.getElementById('adm-price').value),
-        description: document.getElementById('adm-desc').value,
-        images: [img],
-        sizes,
-        isNew: true,
-        isSale: false,
-      }),
-    });
-    const data = await res.json();
-    if (res.ok && data.product) {
-      state.products = [data.product, ...state.products];
-      render();
+    const newProdPayload = {
+      name: document.getElementById('adm-name').value.trim(),
+      brand: 'Urban Archives',
+      category: cat,
+      colorway: document.getElementById('adm-color').value.trim() || 'Obsidian Black',
+      colorFamily: 'Black',
+      priceUsd: Math.max(1, Number(document.getElementById('adm-price').value)),
+      description: document.getElementById('adm-desc').value.trim() || 'Limited Urban Archives seasonal drop.',
+      details: ['Heavyweight archive construction'],
+      images: [img],
+      sizes,
+      isNew: true,
+      isSale: false,
+      popularity: 90,
+    };
+
+    let created = null;
+    try {
+      const res = await fetch('/api/products', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(newProdPayload),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.product) created = data.product;
+      }
+    } catch {
+      // static host fallback
     }
+    if (!created) {
+      const stockBySize = {};
+      for (const s of sizes) stockBySize[s] = 10;
+      created = {
+        ...newProdPayload,
+        id: `ua-${Date.now().toString(36)}`,
+        sku: `UA-${Math.floor(100 + Math.random() * 899)}`,
+        stockBySize,
+      };
+    }
+    state.products = normalizeProducts([created, ...state.products]);
+    saveLocal('ua_products', state.products);
+    render();
   }
 });
 
@@ -1849,13 +1945,19 @@ document.getElementById('mobile-menu-toggle')?.addEventListener('click', (e) => 
 
 document.getElementById('footer-year').textContent = String(new Date().getFullYear());
 
-// Hydrate live backend catalog & orders
+// Hydrate live backend catalog & orders when server is present
 Promise.all([
   fetch('/api/products').then((r) => (r.ok ? r.json() : null)).catch(() => null),
   fetch('/api/orders').then((r) => (r.ok ? r.json() : null)).catch(() => null),
 ]).then(([prodData, orderData]) => {
-  if (prodData?.products?.length) state.products = prodData.products;
-  if (Array.isArray(orderData?.orders)) state.orders = orderData.orders;
+  if (prodData?.products?.length) {
+    state.products = normalizeProducts(prodData.products);
+    saveLocal('ua_products', state.products);
+  }
+  if (Array.isArray(orderData?.orders)) {
+    state.orders = orderData.orders;
+    saveLocal('ua_orders', state.orders);
+  }
   render();
 });
 

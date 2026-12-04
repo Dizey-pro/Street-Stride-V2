@@ -1,11 +1,11 @@
 import { CustomerReview, Order, Product } from '../types/store';
 
-export const HERO_IMAGE = '/src/assets/images/hero_streetwear_model_1796342583544.jpg';
-export const RETRO_SNEAKER_IMAGE = '/src/assets/images/product_sneaker_retro_1796342584494.jpg';
-export const RUNNER_SNEAKER_IMAGE = '/src/assets/images/product_sneaker_runner_1796342584859.jpg';
-export const HOODIE_IMAGE = '/src/assets/images/product_hoodie_heavy_1796342584404.jpg';
-export const TEE_CAP_IMAGE = '/src/assets/images/product_tee_cap_1796342586441.jpg';
-export const CULTURE_EDITORIAL_IMAGE = '/src/assets/images/culture_editorial_scene_1796342586738.jpg';
+export const HERO_IMAGE = './src/assets/images/hero_streetwear_model_1796342583544.jpg';
+export const RETRO_SNEAKER_IMAGE = './src/assets/images/product_sneaker_retro_1796342584494.jpg';
+export const RUNNER_SNEAKER_IMAGE = './src/assets/images/product_sneaker_runner_1796342584859.jpg';
+export const HOODIE_IMAGE = './src/assets/images/product_hoodie_heavy_1796342584404.jpg';
+export const TEE_CAP_IMAGE = './src/assets/images/product_tee_cap_1796342586441.jpg';
+export const CULTURE_EDITORIAL_IMAGE = './src/assets/images/culture_editorial_scene_1796342586738.jpg';
 
 export const INITIAL_PRODUCTS: Product[] = [
   {

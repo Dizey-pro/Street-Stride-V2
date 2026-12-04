@@ -106,7 +106,7 @@ async function startServer() {
       images:
         Array.isArray(body.images) && body.images.length > 0
           ? body.images
-          : ['/src/assets/images/product_hoodie_heavy_1796342584404.jpg'],
+          : ['./src/assets/images/product_hoodie_heavy_1796342584404.jpg'],
       sizes,
       stockBySize,
       svgVariant: body.svgVariant || 'hoodie',

@@ -1,10 +1,10 @@
 export const IMAGES = {
-  hero: '/src/assets/images/hero_streetwear_model_1796342583544.jpg',
-  retroSneaker: '/src/assets/images/product_sneaker_retro_1796342584494.jpg',
-  runnerSneaker: '/src/assets/images/product_sneaker_runner_1796342584859.jpg',
-  hoodie: '/src/assets/images/product_hoodie_heavy_1796342584404.jpg',
-  teeCap: '/src/assets/images/product_tee_cap_1796342586441.jpg',
-  culture: '/src/assets/images/culture_editorial_scene_1796342586738.jpg',
+  hero: './src/assets/images/hero_streetwear_model_1796342583544.jpg',
+  retroSneaker: './src/assets/images/product_sneaker_retro_1796342584494.jpg',
+  runnerSneaker: './src/assets/images/product_sneaker_runner_1796342584859.jpg',
+  hoodie: './src/assets/images/product_hoodie_heavy_1796342584404.jpg',
+  teeCap: './src/assets/images/product_tee_cap_1796342586441.jpg',
+  culture: './src/assets/images/culture_editorial_scene_1796342586738.jpg',
 };
 
 export const HERO_LOOKS = [
